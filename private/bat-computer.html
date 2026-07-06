@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="fr-FR">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Bat-Ordinateur - Système de Sécurité</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+    <!-- Google Fonts for premium sci-fi typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=JetBrains+Mono:wght@300;500;700&family=Outfit:wght@300;400;600&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #06090f;
+            --card-bg: rgba(13, 17, 23, 0.7);
+            --primary-glow: #ffd700;
+            /* Jaune Batman */
+            --accent-glow: #00ffd2;
+            /* Cyan Bat-computer screen */
+            --text-muted: #8b949e;
+            --border-color: rgba(255, 215, 0, 0.15);
+            --border-active: rgba(255, 215, 0, 0.6);
+        }
+
+        body {
+            background-color: var(--bg-color);
+            background-image:
+                radial-gradient(circle at 10% 20%, rgba(17, 24, 39, 0.8) 0%, transparent 80%),
+                radial-gradient(circle at 90% 80%, rgba(0, 255, 210, 0.05) 0%, transparent 60%);
+            background-attachment: fixed;
+            color: #f0f6fc;
+            font-family: 'Outfit', sans-serif;
+            min-height: 100vh;
+        }
+
+        h1,
+        h2,
+        h3,
+        .nav-logo {
+            font-family: 'Orbitron', sans-serif;
+            letter-spacing: 1px;
+        }
+
+        .navbar {
+            background-color: rgba(10, 12, 16, 0.9) !important;
+            backdrop-filter: blur(12px);
+            border-bottom: 2px solid var(--primary-glow);
+            box-shadow: 0 0 15px rgba(255, 215, 0, 0.15);
+        }
+
+        .navbar-brand {
+            color: var(--primary-glow) !important;
+            font-weight: 900;
+            text-shadow: 0 0 8px rgba(255, 215, 0, 0.5);
+        }
+
+        .nav-link {
+            color: #f0f6fc !important;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .nav-link:hover,
+        .nav-link.active {
+            color: var(--accent-glow) !important;
+            text-shadow: 0 0 6px rgba(0, 255, 210, 0.4);
+        }
+
+        /* Batcave Terminal widgets */
+        .bat-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            transition: all 0.4s cubic-bezier(0.165, 0.84, 0.44, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .bat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, var(--primary-glow), transparent);
+            opacity: 0.5;
+            transition: opacity 0.3s;
+        }
+
+        .bat-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--border-active);
+            box-shadow: 0 8px 30px rgba(255, 215, 0, 0.08);
+        }
+
+        .bat-card:hover::before {
+            opacity: 1;
+        }
+
+        .section-title {
+            border-left: 4px solid var(--primary-glow);
+            padding-left: 12px;
+            margin-bottom: 25px;
+            text-transform: uppercase;
+            color: var(--primary-glow);
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.2);
+        }
+
+        /* Welcome Banner */
+        .welcome-banner {
+            background: linear-gradient(135deg, rgba(20, 20, 25, 0.8) 0%, rgba(10, 10, 12, 0.9) 100%);
+            border: 1px dashed var(--accent-glow);
+            box-shadow: 0 0 20px rgba(0, 255, 210, 0.05);
+        }
+
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background-color: rgba(0, 255, 210, 0.1);
+            border: 1px solid var(--accent-glow);
+            color: var(--accent-glow);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem;
+            padding: 4px 12px;
+            border-radius: 20px;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% {
+                opacity: 0.7;
+            }
+
+            50% {
+                opacity: 1;
+            }
+
+            100% {
+                opacity: 0.7;
+            }
+        }
+
+        /* Dynamic Arsenal grid */
+        .gadget-card {
+            text-align: center;
+            padding: 24px;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .gadget-icon-wrapper {
+            font-size: 2.2rem;
+            color: var(--primary-glow);
+            margin-bottom: 15px;
+            filter: drop-shadow(0 0 8px rgba(255, 215, 0, 0.4));
+            transition: transform 0.3s;
+        }
+
+        .bat-card:hover .gadget-icon-wrapper {
+            transform: scale(1.15) rotate(5deg);
+        }
+
+        .gadget-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-bottom: 8px;
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        .gadget-desc {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        /* Console layout */
+        .console-log-box {
+            font-family: 'JetBrains Mono', monospace;
+            background-color: #020305;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 6px;
+            padding: 15px;
+            font-size: 0.85rem;
+            height: 250px;
+            overflow-y: auto;
+            color: #39ff14;
+            /* Matrix Green */
+            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.8);
+        }
+
+        .console-item {
+            margin-bottom: 6px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            padding-bottom: 4px;
+        }
+
+        .console-time {
+            color: var(--text-muted);
+            margin-right: 8px;
+        }
+
+        .console-route {
+            color: var(--accent-glow);
+        }
+
+        /* Forms */
+        .form-control,
+        .form-select {
+            background-color: rgba(20, 24, 33, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: #fff;
+            transition: all 0.3s;
+        }
+
+        .form-control:focus,
+        .form-select:focus {
+            background-color: rgba(25, 30, 42, 0.9);
+            border-color: var(--primary-glow);
+            box-shadow: 0 0 8px rgba(255, 215, 0, 0.25);
+            color: #fff;
+        }
+
+        .btn-bat {
+            background-color: var(--primary-glow);
+            color: #000;
+            font-weight: bold;
+            font-family: 'Orbitron', sans-serif;
+            border: none;
+            transition: all 0.3s;
+        }
+
+        .btn-bat:hover {
+            background-color: #fff;
+            color: #000;
+            box-shadow: 0 0 15px var(--primary-glow);
+        }
+
+        /* Footer */
+        footer {
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Navigation Bar -->
+    <nav class="navbar navbar-expand-lg navbar-dark pb-2 pt-2">
+        <div class="container">
+            <a class="navbar-brand d-flex align-items-center" href="/bat-computer">
+                <i class="bi bi-shield-fill-check me-2"></i> BATORDINATEUR
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarText">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarText">
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                    <li class="nav-item">
+                        <a class="nav-link active" href="/bat-computer">Console Centrale</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/register.html">Enregistrer Justicier</a>
+                    </li>
+                </ul>
+                <div class="d-flex align-items-center gap-3">
+                    <span class="status-pill">
+                        <i class="bi bi-broadcast"></i> CONEXION SÉCURISÉE
+                    </span>
+                    <button class="btn btn-outline-danger btn-sm" onclick="logout()">
+                        <i class="bi bi-box-arrow-right"></i> Déconnexion
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Container -->
+    <main class="container my-5">
+        <!-- Welcome Hero Banner -->
+        <div
+            class="bat-card welcome-banner p-4 mb-5 rounded-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+            <div>
+                <div class="text-uppercase text-muted small fw-bold mb-1">
+                    <i class="bi bi-cpu-fill me-1"></i> Liaison Système Central
+                </div>
+                <h2 id="welcome-message" class="mb-0 text-white">Initialisation...</h2>
+            </div>
+            <div class="text-md-end">
+                <span class="d-block text-muted small">Justicier Id: <span id="user-id"
+                        class="text-white font-monospace">--</span></span>
+                <span class="d-block text-muted small">Rôle Système: <span id="user-role"
+                        class="text-warning font-monospace">--</span></span>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <!-- Left Side: Arsenal (dynamic) and Report submission -->
+            <div class="col-lg-8">
+                <!-- Arsenal Section -->
+                <div class="mb-5">
+                    <h3 class="section-title"><i class="bi bi-lightning-charge-fill me-2"></i>L'Arsenal de la Batcave
+                    </h3>
+                    <div id="secrets-grid" class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4">
+                        <!-- Dynamically populated cards will go here -->
+                        <div class="col-12 py-5 text-center text-muted">
+                            <div class="spinner-border text-warning mb-2" role="status"></div>
+                            <p>Chargement des secrets tactiques...</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Consigner un rapport -->
+                <div class="bat-card p-4">
+                    <h3 class="section-title"><i class="bi bi-journal-text me-2"></i>Consigner une Note de Mission</h3>
+                    <form id="report-form">
+                        <div class="mb-3">
+                            <label for="report-content" class="form-label text-muted">Axe tactique / Rapport
+                                d'opération</label>
+                            <textarea id="report-content" rows="4" class="form-control"
+                                placeholder="Décrivez les événements détectés à Gotham City..." required></textarea>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span id="report-status" class="small"></span>
+                            <button type="submit" class="btn btn-bat px-4">
+                                <i class="bi bi-send-fill me-2"></i>Enregistrer le Rapport
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Right Side: System Info & Audit Logs -->
+            <div class="col-lg-4">
+                <!-- System Status widget -->
+                <div class="bat-card p-4 mb-4">
+                    <h3 class="section-title mb-3"><i class="bi bi-motherboard me-2"></i>État du Bat-Ordinateur</h3>
+                    <ul class="list-unstyled mb-0">
+                        <li class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Processeur Quantum</span>
+                            <span class="text-success font-monospace">98.4% OK</span>
+                        </li>
+                        <li class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Chiffrement</span>
+                            <span class="text-success font-monospace">AES-GCM-256</span>
+                        </li>
+                        <li class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Bdd SQLite</span>
+                            <span class="text-success font-monospace">Connecté</span>
+                        </li>
+                        <li class="d-flex justify-content-between">
+                            <span class="text-muted">Pare-feu Alfred 4.0</span>
+                            <span class="text-success font-monospace">Actif</span>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Audit Logs Console -->
+                <div class="bat-card p-4">
+                    <h3 class="section-title mb-3"><i class="bi bi-terminal me-2"></i>Logs d'Accès Système</h3>
+                    <div id="logs-console" class="console-log-box">
+                        <div class="text-muted text-center pt-5">Chargement de la console d'audit...</div>
+                    </div>
+                    <div class="text-end mt-2">
+                        <button class="btn btn-sm btn-outline-secondary py-1" onclick="loadLogs()">
+                            <i class="bi bi-arrow-clockwise"></i> Rafraîchir
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="text-center py-4 mt-5">
+        <div class="container">
+            <p class="mb-0">Système de Sécurité de la Batcave &bull; Alfred Pennyworth Corp &copy; 2026</p>
+        </div>
+    </footer>
+
+    <!-- Bootstrap Bundle with Popper -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="logout.js"></script>
+
+    <script>
+        let username = sessionStorage.getItem('batName');
+        let password = sessionStorage.getItem('batPass');
+
+        function getAuthHeaders() {
+            const headers = new Headers();
+            headers.set('Content-Type', 'application/json');
+
+            if (username && password) {
+                const credentialsBase64 = btoa(username + ":" + password);
+                headers.set('Authorization', 'Basic ' + credentialsBase64);
+            }
+            return headers;
+        }
+
+        function initAuth() {
+            if (!username || !password) {
+                const u = prompt("BAT-ORDINATEUR - SÉCURISÉ\nVeuillez saisir votre nom d'utilisateur pour synchroniser l'Arsenal :");
+                if (u) {
+                    const p = prompt("Veuillez saisir votre mot de passe :");
+                    if (p) {
+                        username = u;
+                        password = p;
+                        sessionStorage.setItem('batName', u);
+                        sessionStorage.setItem('batPass', p);
+                    }
+                }
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', async () => {
+            initAuth();
+
+            await loadMe();
+
+            await loadSecrets();
+
+            await loadLogs();
+        });
+
+        async function loadMe() {
+            try {
+                const response = await fetch('/api/me', {
+                    method: 'GET',
+                    headers: getAuthHeaders()
+                });
+
+                if (response.ok) {
+                    const user = await response.json();
+                    document.getElementById('welcome-message').innerHTML = `Bienvenue, Justicier <span class="text-warning">${user.username}</span>`;
+                    document.getElementById('user-id').textContent = user.id;
+                    document.getElementById('user-role').textContent = user.role;
+                } else if (response.status === 401 || response.status === 403) {
+                    document.getElementById('welcome-message').innerHTML = `<span class="text-danger">ACCÈS REFUSÉ</span>`;
+                    alert("Erreur d'accès : Informations d'authentification invalides ou rôle insuffisant.");
+                    window.location.href = '/register.html';
+                }
+            } catch (error) {
+                console.error("Erreur de chargement du profil:", error);
+                document.getElementById('welcome-message').textContent = "Erreur de connexion";
+            }
+        }
+
+        async function loadSecrets() {
+            const grid = document.getElementById('secrets-grid');
+            try {
+                const response = await fetch('/api/secrets', {
+                    method: 'GET',
+                    headers: getAuthHeaders()
+                });
+
+                if (!response.ok) {
+                    grid.innerHTML = `
+              <div class="col-12 text-center text-danger py-4">
+                <i class="bi bi-exclamation-triangle-fill fs-2"></i>
+                <p class="mt-2">Échec de réquisition des secrets (Code: ${response.status})</p>
+              </div>
+            `;
+                    return;
+                }
+
+                const secrets = await response.json();
+                grid.innerHTML = '';
+
+                secrets.forEach(gadget => {
+                    const col = document.createElement('div');
+                    col.className = 'col';
+                    col.innerHTML = `
+              <div class="bat-card gadget-card">
+                <div>
+                  <div class="gadget-icon-wrapper">
+                    <i class="bi ${gadget.icon || 'bi-gear-fill'}"></i>
+                  </div>
+                  <h4 class="gadget-title text-white">${gadget.name}</h4>
+                  <p class="gadget-desc">${gadget.desc}</p>
+                </div>
+                <div class="mt-3">
+                  <span class="badge bg-secondary font-monospace text-uppercase" style="font-size: 0.7rem; border: 1px solid rgba(255,255,255,0.15)">
+                    Arsenal Homologué
+                  </span>
+                </div>
+              </div>
+            `;
+                    grid.appendChild(col);
+                });
+            } catch (error) {
+                console.error("Erreur de chargement des secrets:", error);
+                grid.innerHTML = `<div class="col-12 text-center text-danger">Une erreur s'est produite lors de la connexion à l'API.</div>`;
+            }
+        }
+
+        async function loadLogs() {
+            const consoleBox = document.getElementById('logs-console');
+            try {
+                const response = await fetch('/api/logs', {
+                    method: 'GET',
+                    headers: getAuthHeaders()
+                });
+
+                if (!response.ok) {
+                    consoleBox.innerHTML = `<div class="text-danger">[SYSTÈME] Échec du décodage du registre d'audit.</div>`;
+                    return;
+                }
+
+                const logs = await response.json();
+                consoleBox.innerHTML = '';
+
+                if (logs.length === 0) {
+                    consoleBox.innerHTML = `<div class="text-muted font-monospace">[SYSTÈME] Aucun log enregistré.</div>`;
+                    return;
+                }
+
+                logs.forEach(log => {
+                    const time = new Date(log.timestamp).toLocaleTimeString('fr-FR');
+                    const row = document.createElement('div');
+                    row.className = 'console-item';
+                    row.innerHTML = `
+              <span class="console-time">[${time}]</span>
+              <span class="text-warning font-monospace">${log.username}</span> a accédé à 
+              <span class="console-route font-monospace">${log.route}</span>
+            `;
+                    consoleBox.appendChild(row);
+                });
+            } catch (error) {
+                consoleBox.innerHTML = `<div class="text-danger">[SYS ERR] Mode déconnecté ou échec réseau.</div>`;
+            }
+        }
+
+        document.getElementById('report-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const content = document.getElementById('report-content').value;
+            const statusElement = document.getElementById('report-status');
+
+            statusElement.textContent = "Transmission...";
+            statusElement.className = "small text-warning";
+
+            try {
+                const response = await fetch('/api/reports', {
+                    method: 'POST',
+                    headers: getAuthHeaders(),
+                    body: JSON.stringify({ content })
+                });
+
+                if (response.ok) {
+                    statusElement.textContent = "Transmis avec succès !";
+                    statusElement.className = "small text-success";
+                    document.getElementById('report-content').value = '';
+                    setTimeout(loadLogs, 1000);
+                } else {
+                    const errText = await response.text();
+                    statusElement.textContent = `Échec: ${errText}`;
+                    statusElement.className = "small text-danger";
+                }
+            } catch (error) {
+                statusElement.textContent = "Erreur de transmission réseau.";
+                statusElement.className = "small text-danger";
+            }
+        });
+    </script>
+</body>
+
+</html>

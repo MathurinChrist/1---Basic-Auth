@@ -1,81 +1,272 @@
 <!DOCTYPE html>
 <html lang="fr-FR">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>S'inscrire</title>
-    <link
-      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css"
-      rel="stylesheet"
-      integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB"
-      crossorigin="anonymous"
-    />
-  </head>
-  <body>
-    <nav class="navbar navbar-expand-lg bg-body-tertiary">
-      <div class="container-fluid">
-        <button
-          class="navbar-toggler"
-          type="button"
-          data-bs-toggle="collapse"
-          data-bs-target="#navbarNav"
-          aria-controls="navbarNav"
-          aria-expanded="false"
-          aria-label="Toggle navigation"
-        >
-          <span class="navbar-toggler-icon"></span>
-        </button>
-        <div class="collapse navbar-collapse" id="navbarNav">
-          <ul class="navbar-nav">
-            <li class="nav-item">
-              <a class="nav-link" href="#"> Accueil </a>
-            </li>
-            <li class="nav-item">
-              <a
-                class="nav-link active"
-                aria-current="page"
-                href="register.html"
-                >S'inscrire</a
-              >
-            </li>
-            <li class="nav-item">
-              <a class="nav-link" href="admin-page"> Administation </a>
-            </li>
-          </ul>
-        </div>
-        <a class="nav-link" href="#" onclick="logout()">Se déconnecter</a>
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Batcave - Registre d'Accès</title>
+  <!-- Bootstrap CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <!-- Bootstrap Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Outfit:wght@300;400;600&display=swap"
+    rel="stylesheet">
+  <style>
+    :root {
+      --bg-color: #06090f;
+      --card-bg: rgba(13, 17, 23, 0.8);
+      --primary-glow: #ffd700;
+      /* Bat-Orange/Yellow */
+      --accent-glow: #00ffd2;
+      --border-color: rgba(255, 215, 0, 0.15);
+      --border-active: rgba(255, 215, 0, 0.6);
+    }
+
+    body {
+      background-color: var(--bg-color);
+      background-image:
+        radial-gradient(circle at 10% 20%, rgba(17, 24, 39, 0.8) 0%, transparent 80%),
+        radial-gradient(circle at 90% 80%, rgba(0, 255, 210, 0.04) 0%, transparent 60%);
+      background-attachment: fixed;
+      color: #f0f6fc;
+      font-family: 'Outfit', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    h1,
+    h2,
+    h3 {
+      font-family: 'Orbitron', sans-serif;
+      text-shadow: 0 0 10px rgba(255, 215, 0, 0.2);
+    }
+
+    .navbar {
+      background-color: rgba(10, 12, 16, 0.9) !important;
+      backdrop-filter: blur(12px);
+      border-bottom: 2px solid var(--primary-glow);
+      box-shadow: 0 0 15px rgba(255, 215, 0, 0.15);
+    }
+
+    .navbar-brand {
+      color: var(--primary-glow) !important;
+      font-weight: 900;
+      font-family: 'Orbitron', sans-serif;
+      text-shadow: 0 0 8px rgba(255, 215, 0, 0.5);
+    }
+
+    .nav-link {
+      color: #f0f6fc !important;
+      font-weight: 500;
+      transition: all 0.3s ease;
+    }
+
+    .nav-link:hover,
+    .nav-link.active {
+      color: var(--accent-glow) !important;
+      text-shadow: 0 0 6px rgba(0, 255, 210, 0.4);
+    }
+
+    .register-container {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 15px;
+    }
+
+    .register-card {
+      background: var(--card-bg);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+      padding: 40px;
+      width: 100%;
+      max-width: 480px;
+      transition: all 0.3s;
+    }
+
+    .register-card:hover {
+      border-color: var(--border-active);
+      box-shadow: 0 12px 50px rgba(255, 215, 0, 0.08);
+    }
+
+    .nav-logo-icon {
+      font-size: 3rem;
+      color: var(--primary-glow);
+      text-shadow: 0 0 12px rgba(255, 215, 0, 0.5);
+      margin-bottom: 15px;
+    }
+
+    .form-control,
+    .form-select {
+      background-color: rgba(20, 24, 33, 0.8) !important;
+      border: 1px solid rgba(255, 255, 255, 0.1) !important;
+      color: #fff !important;
+      padding: 12px;
+      transition: all 0.3s;
+    }
+
+    .form-control:focus,
+    .form-select:focus {
+      border-color: var(--primary-glow) !important;
+      box-shadow: 0 0 8px rgba(255, 215, 0, 0.25) !important;
+    }
+
+    .form-control::placeholder {
+      color: rgba(255, 255, 255, 0.3);
+    }
+
+    .form-label {
+      font-weight: 600;
+      font-size: 0.9rem;
+      margin-top: 15px;
+      color: #c9d1d9;
+    }
+
+    .btn-register {
+      background-color: var(--primary-glow);
+      color: #000;
+      font-weight: 700;
+      font-family: 'Orbitron', sans-serif;
+      border: none;
+      padding: 12px;
+      letter-spacing: 1px;
+      transition: all 0.3s;
+    }
+
+    .btn-register:hover {
+      background-color: #fff;
+      color: #000;
+      box-shadow: 0 0 15px var(--primary-glow);
+    }
+
+    #message {
+      font-weight: 500;
+      font-size: 0.9rem;
+      margin-top: 15px;
+      border-radius: 6px;
+      padding: 8px 12px;
+      display: none;
+    }
+
+    .message-success {
+      background-color: rgba(25, 135, 84, 0.15);
+      border: 1px solid #198754;
+      color: #2ec4b6;
+      display: block !important;
+    }
+
+    .message-error {
+      background-color: rgba(220, 53, 69, 0.15);
+      border: 1px solid #dc3545;
+      color: #ff6b6b;
+      display: block !important;
+    }
+
+    .footer {
+      color: rgba(255, 255, 255, 0.3);
+      font-size: 0.8rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.05);
+    }
+  </style>
+</head>
+
+<body>
+  <!-- Navbar -->
+  <nav class="navbar navbar-expand-lg navbar-dark pb-2 pt-2">
+    <div class="container">
+      <a class="navbar-brand d-flex align-items-center" href="/bat-computer">
+        <i class="bi bi-shield-fill-check me-2"></i> BATORDINATEUR
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navbarNav">
+        <ul class="navbar-nav ms-auto">
+          <li class="nav-item">
+            <a class="nav-link" href="/bat-computer">Console Centrale</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link active" aria-current="page" href="/register.html">S'inscrire</a>
+          </li>
+        </ul>
       </div>
-    </nav>
-    <main class="container">
-      <h1>S'inscrire</h1>
-      <form id="register-form">
-        <label for="username">Nom d'utilisateur</label>
-        <input
-          type="text"
-          id="username"
-          placeholder="Nom d'utilisateur"
-          required
-          class="form-control"
-        />
-        <label for="password">Mot de passe</label>
-        <input
-          type="password"
-          id="password"
-          placeholder="Mot de passe"
-          required
-          class="form-control"
-        />
-        <button type="submit" class="btn btn-primary mt-2">S'inscrire</button>
-        <p id="message"></p>
-        <a href="admin-page">Déjà un compte ? 🔒 Administration</a>
+    </div>
+  </nav>
+
+  <!-- Register Card Area -->
+  <div class="register-container">
+    <div class="register-card text-center">
+      <div class="nav-logo-icon">
+        <i class="bi bi-shield-lock-fill"></i>
+      </div>
+      <h2 class="text-white mb-2">Registre Militaire</h2>
+      <p class="text-muted small mb-4">
+        Enregistrez un nouveau justicier ou administrateur système.
+      </p>
+
+      <form id="register-form" class="text-start">
+        <div>
+          <label for="username" class="form-label">Nom de Code (Identifiant)</label>
+          <div class="input-group">
+            <span class="input-group-text bg-dark border-secondary text-muted"><i class="bi bi-person-fill"></i></span>
+            <input type="text" id="username" placeholder="Ex: Batman (Sans espaces)" required class="form-control" />
+          </div>
+        </div>
+
+        <div>
+          <label for="password" class="form-label">Code d'Accès Chiffré</label>
+          <div class="input-group">
+            <span class="input-group-text bg-dark border-secondary text-muted"><i class="bi bi-key-fill"></i></span>
+            <input type="password" id="password" placeholder="Minimum 8 caractères" required class="form-control" />
+          </div>
+        </div>
+
+        <div>
+          <label for="role" class="form-label">Niveau d'Autorisation</label>
+          <div class="input-group">
+            <span class="input-group-text bg-dark border-secondary text-muted"><i
+                class="bi bi-person-badge-fill"></i></span>
+            <select id="role" class="form-select">
+              <option value="ADMIN" selected>ADMIN (Accès Bat-Ordinateur)</option>
+              <option value="USER">USER (Accès Limité - Bloqué)</option>
+            </select>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-register w-100 mt-4">
+          <i class="bi bi-plus-circle-fill me-2"></i> Ajouter au Registre
+        </button>
+
+        <div id="message"></div>
+
+        <div class="mt-4 text-center">
+          <a href="/bat-computer" class="text-warning small text-decoration-none">
+            <i class="bi bi-lock-fill me-1"></i> Déjà enregistré ? Accéder au Bat-Ordinateur
+          </a>
+        </div>
       </form>
-    </main>
-    <script src="register.js"></script>
-    <script src="logout.js"></script>
-    <script
-      src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"
-      integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI"
-      crossorigin="anonymous"
-    ></script>
-  </body>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="footer text-center py-3">
+    <div class="container">
+      <span>Garantie de Protection Crypto-Bat &bull; Alfred Pennyworth Corp</span>
+    </div>
+  </footer>
+
+  <!-- Bootstrap JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="register.js"></script>
+  <script src="logout.js"></script>
+</body>
+
 </html>
