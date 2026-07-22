@@ -4,7 +4,7 @@ Bienvenue dans l'interface de contrôle du **Bat-Ordinateur**. Ce projet implém
 
 ---
 
-## 🚀 Comment lancer le projet
+## Comment lancer le projet
 
 ### Étape 1 : Prérequis
 Assurez-vous que [Node.js](https://nodejs.org/) (version 18+) est installé sur votre machine.
@@ -33,7 +33,7 @@ Une fois démarré, vous devriez voir le message suivant dans votre console :
 
 ---
 
-## 🧪 Guide de Test & Validation
+##  Guide de Test & Validation
 
 ### 1. Inscription d'un Justicier (`/register.html`)
 1. Ouvrez votre navigateur Web et accédez à l'adresse suivante : [http://localhost:3000/register.html](http://localhost:3000/register.html).
