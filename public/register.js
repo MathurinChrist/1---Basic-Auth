@@ -10,7 +10,7 @@ document.getElementById('register-form').onsubmit = async e => {
   messageElement.style.display = 'none';
 
   try {
-    const response = await fetch('/register', {
+    const response = await fetch('/auth/register', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ username, password, role })
@@ -22,11 +22,8 @@ document.getElementById('register-form').onsubmit = async e => {
       messageElement.className = 'message-success';
       messageElement.innerHTML = `<i class="bi bi-check-circle-fill me-2"></i>${responseText}`;
 
-      sessionStorage.setItem('batName', username);
-      sessionStorage.setItem('batPass', password);
-
       setTimeout(() => {
-        window.location.href = '/bat-computer';
+        window.location.href = '/auth/login';
       }, 1500);
     } else {
       messageElement.className = 'message-error';

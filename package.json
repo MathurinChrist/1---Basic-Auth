@@ -1,7 +1,7 @@
 {
   "name": "batcave-security",
-  "version": "1.0.0",
-  "description": "TP1 - Le Système de Sécurité de la Batcave",
+  "version": "2.0.0",
+  "description": "TP2 - Le Système de Badges de la Batcave (sessions)",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
@@ -11,13 +11,17 @@
   "keywords": [
     "security",
     "batcave",
-    "basic-auth"
+    "session",
+    "express-session"
   ],
   "author": "Alfred Pennyworth",
   "license": "ISC",
   "dependencies": {
     "bcrypt": "^6.0.0",
     "better-sqlite3": "^12.10.0",
-    "express": "^5.2.1"
+    "better-sqlite3-session-store": "^0.1.0",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "express-session": "^1.19.0"
   }
 }

@@ -272,14 +272,17 @@
                     <li class="nav-item">
                         <a class="nav-link" href="/register.html">Enregistrer Justicier</a>
                     </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/admin/audit">Journal d'audit</a>
+                    </li>
                 </ul>
                 <div class="d-flex align-items-center gap-3">
                     <span class="status-pill">
-                        <i class="bi bi-broadcast"></i> CONEXION SÉCURISÉE
+                        <i class="bi bi-broadcast"></i> BADGE SESSION ACTIF
                     </span>
-                    <button class="btn btn-outline-danger btn-sm" onclick="logout()">
+                    <a class="btn btn-outline-danger btn-sm" href="/auth/logout">
                         <i class="bi bi-box-arrow-right"></i> Déconnexion
-                    </button>
+                    </a>
                 </div>
             </div>
         </div>
@@ -390,45 +393,15 @@
 
     <!-- Bootstrap Bundle with Popper -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="logout.js"></script>
 
     <script>
-        let username = sessionStorage.getItem('batName');
-        let password = sessionStorage.getItem('batPass');
-
-        function getAuthHeaders() {
-            const headers = new Headers();
-            headers.set('Content-Type', 'application/json');
-
-            if (username && password) {
-                const credentialsBase64 = btoa(username + ":" + password);
-                headers.set('Authorization', 'Basic ' + credentialsBase64);
-            }
-            return headers;
-        }
-
-        function initAuth() {
-            if (!username || !password) {
-                const u = prompt("BAT-ORDINATEUR - SÉCURISÉ\nVeuillez saisir votre nom d'utilisateur pour synchroniser l'Arsenal :");
-                if (u) {
-                    const p = prompt("Veuillez saisir votre mot de passe :");
-                    if (p) {
-                        username = u;
-                        password = p;
-                        sessionStorage.setItem('batName', u);
-                        sessionStorage.setItem('batPass', p);
-                    }
-                }
-            }
+        function jsonHeaders() {
+            return { 'Content-Type': 'application/json' };
         }
 
         window.addEventListener('DOMContentLoaded', async () => {
-            initAuth();
-
             await loadMe();
-
             await loadSecrets();
-
             await loadLogs();
         });
 
@@ -436,18 +409,19 @@
             try {
                 const response = await fetch('/api/me', {
                     method: 'GET',
-                    headers: getAuthHeaders()
+                    credentials: 'same-origin'
                 });
 
                 if (response.ok) {
                     const user = await response.json();
-                    document.getElementById('welcome-message').innerHTML = `Bienvenue, Justicier <span class="text-warning">${user.username}</span>`;
+                    document.getElementById('welcome-message').innerHTML =
+                        `Bienvenue, agent <span class="text-warning">${user.username}</span>`;
                     document.getElementById('user-id').textContent = user.id;
                     document.getElementById('user-role').textContent = user.role;
                 } else if (response.status === 401 || response.status === 403) {
-                    document.getElementById('welcome-message').innerHTML = `<span class="text-danger">ACCÈS REFUSÉ</span>`;
-                    alert("Erreur d'accès : Informations d'authentification invalides ou rôle insuffisant.");
-                    window.location.href = '/register.html';
+                    document.getElementById('welcome-message').innerHTML =
+                        `<span class="text-danger">ACCÈS REFUSÉ</span>`;
+                    window.location.href = '/auth/login';
                 }
             } catch (error) {
                 console.error("Erreur de chargement du profil:", error);
@@ -460,7 +434,7 @@
             try {
                 const response = await fetch('/api/secrets', {
                     method: 'GET',
-                    headers: getAuthHeaders()
+                    credentials: 'same-origin'
                 });
 
                 if (!response.ok) {
@@ -508,7 +482,7 @@
             try {
                 const response = await fetch('/api/logs', {
                     method: 'GET',
-                    headers: getAuthHeaders()
+                    credentials: 'same-origin'
                 });
 
                 if (!response.ok) {
@@ -551,7 +525,8 @@
             try {
                 const response = await fetch('/api/reports', {
                     method: 'POST',
-                    headers: getAuthHeaders(),
+                    credentials: 'same-origin',
+                    headers: jsonHeaders(),
                     body: JSON.stringify({ content })
                 });
 
