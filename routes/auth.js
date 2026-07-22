@@ -1,7 +1,8 @@
 const express = require('express');
 const bcrypt = require('bcrypt');
 const path = require('path');
-const jwt = require('jsonwebtoken');
+const QRCode = require('qrcode');
+const { authenticator } = require('@otplib/preset-v11');
 const db = require('../config/db');
 const { checkJWT } = require('../middlewares/checkJWT');
 const {
@@ -10,17 +11,15 @@ const {
   setAuthCookies,
   clearAuthCookies,
   revokeAllRefreshTokens,
-  revokeRefreshToken,
+  deleteAllRefreshTokens,
   markRefreshTokenUsed,
   findRefreshToken,
   isRefreshExpired,
-  ANSSI_PASSWORD_REGEX,
-  REFRESH_TOKEN_TTL_MS
+  ANSSI_PASSWORD_REGEX
 } = require('../utils/tokens');
 const { logAudit, getClientIp, getUserAgent } = require('../utils/audit');
 
 const router = express.Router();
-const TWO_FA_CODE = process.env.TWO_FA_CODE || 'ALFRED-42';
 
 function performLogout(req, res) {
   const refresh = req.cookies?.refreshToken;
@@ -39,6 +38,13 @@ function performLogout(req, res) {
   clearAuthCookies(res);
 }
 
+async function issueFullSession(res, user, req) {
+  const accessToken = signAccessToken(user);
+  const { token: refreshToken } = createRefreshToken(user.id);
+  setAuthCookies(res, accessToken, refreshToken);
+  logAudit(user.username, 'LOGIN', getClientIp(req), getUserAgent(req));
+}
+
 router.get('/login', (req, res) => {
   return res.sendFile(path.join(__dirname, '..', 'public', 'login.html'));
 });
@@ -47,7 +53,7 @@ router.post('/login', async (req, res) => {
   const { username, password } = req.body;
 
   if (!username || !password) {
-    return res.status(400).send('Identifiant et mot de passe requis.');
+    return res.status(400).json({ error: 'Identifiant et mot de passe requis.' });
   }
 
   try {
@@ -56,27 +62,143 @@ router.post('/login', async (req, res) => {
       .get(String(username).trim());
 
     if (!user || !(await bcrypt.compare(password, user.password))) {
-      return res.status(401).send(
-        'Identifiants incorrects. <a href="/login.html">Réessayer</a>'
-      );
+      return res.status(401).json({ error: 'Identifiants incorrects.' });
     }
 
-    const accessToken = signAccessToken(user, false);
-    const { token: refreshToken } = createRefreshToken(user.id);
-    setAuthCookies(res, accessToken, refreshToken);
-    logAudit(user.username, 'LOGIN', getClientIp(req), getUserAgent(req));
-
-    if (req.headers.accept?.includes('application/json')) {
-      return res.json({
-        message: 'Connexion réussie',
-        user: { id: user.id, username: user.username, role: user.role }
+    if (!user.two_factor_enabled) {
+      return res.status(403).json({
+        error: 'Activation 2FA obligatoire avant d\'accéder à la Batcave.',
+        code: '2FA_SETUP_REQUIRED',
+        username: user.username
       });
     }
 
-    return res.redirect('/dashboard.html');
+    return res.json({
+      requires2FA: true,
+      username: user.username,
+      message: 'Premier facteur validé. Saisissez votre code TOTP.'
+    });
   } catch (err) {
     console.error('Erreur login:', err);
-    return res.status(500).send('Erreur interne du serveur.');
+    return res.status(500).json({ error: 'Erreur interne du serveur.' });
+  }
+});
+
+router.post('/api/verify-2fa', async (req, res) => {
+  const { username, code } = req.body;
+
+  if (!username || !code) {
+    return res.status(400).json({ error: 'Username et code TOTP requis.' });
+  }
+
+  try {
+    const user = db
+      .prepare('SELECT * FROM users WHERE username = ?')
+      .get(String(username).trim());
+
+    if (!user || !user.two_factor_enabled || !user.two_factor_secret) {
+      return res.status(401).json({ error: '2FA non configurée pour cet utilisateur.' });
+    }
+
+    const valid = authenticator.verify({
+      token: String(code).trim(),
+      secret: user.two_factor_secret
+    });
+
+    if (!valid) {
+      return res.status(401).json({ error: 'Code TOTP invalide ou expiré.' });
+    }
+
+    await issueFullSession(res, user, req);
+    return res.json({
+      message: 'Authentification MFA complète.',
+      user: { id: user.id, username: user.username, role: user.role }
+    });
+  } catch (err) {
+    console.error('Erreur verify-2fa:', err);
+    return res.status(500).json({ error: 'Erreur serveur.' });
+  }
+});
+
+router.post('/api/auth/2fa/setup', async (req, res) => {
+  const { username, password } = req.body;
+
+  if (!username || !password) {
+    return res.status(400).json({ error: 'Identifiant et mot de passe requis.' });
+  }
+
+  try {
+    const user = db
+      .prepare('SELECT * FROM users WHERE username = ?')
+      .get(String(username).trim());
+
+    if (!user || !(await bcrypt.compare(password, user.password))) {
+      return res.status(401).json({ error: 'Identifiants incorrects.' });
+    }
+
+    if (user.two_factor_enabled) {
+      return res.status(400).json({ error: '2FA déjà activée pour ce compte.' });
+    }
+
+    const secret = authenticator.generateSecret();
+    const otpauth = authenticator.keyuri(user.username, 'Batcave', secret);
+
+    db.prepare(`
+      UPDATE users
+      SET two_factor_secret = ?, two_factor_enabled = 0
+      WHERE id = ?
+    `).run(secret, user.id);
+
+    const qrCodeDataUrl = await QRCode.toDataURL(otpauth);
+
+    return res.json({
+      message: 'Scannez le QR code puis confirmez avec un code à 6 chiffres.',
+      secret,
+      qrCode: qrCodeDataUrl,
+      username: user.username
+    });
+  } catch (err) {
+    console.error('Erreur 2fa setup:', err);
+    return res.status(500).json({ error: 'Erreur serveur.' });
+  }
+});
+
+router.post('/api/auth/2fa/confirm', async (req, res) => {
+  const { username, code } = req.body;
+
+  if (!username || !code) {
+    return res.status(400).json({ error: 'Username et code TOTP requis.' });
+  }
+
+  try {
+    const user = db
+      .prepare('SELECT * FROM users WHERE username = ?')
+      .get(String(username).trim());
+
+    if (!user || !user.two_factor_secret) {
+      return res.status(400).json({
+        error: 'Aucun secret 2FA en attente. Lancez d\'abord /api/auth/2fa/setup.'
+      });
+    }
+
+    const valid = authenticator.verify({
+      token: String(code).trim(),
+      secret: user.two_factor_secret
+    });
+
+    if (!valid) {
+      return res.status(401).json({ error: 'Code TOTP invalide. Activation annulée.' });
+    }
+
+    db.prepare('UPDATE users SET two_factor_enabled = 1 WHERE id = ?').run(user.id);
+
+    return res.json({
+      message: '2FA activée avec succès. Vous pouvez vous connecter.',
+      two_factor_enabled: true
+    });
+  } catch (err) {
+    console.error('Erreur 2fa confirm:', err);
+    return res.status(500).json({ error: 'Erreur serveur.' });
   }
 });
 
@@ -101,22 +223,19 @@ router.post('/api/auth/refresh', (req, res) => {
   }
 
   if (row.status === 'used' || row.status === 'revoked') {
-    revokeAllRefreshTokens(row.user_id);
-    db.prepare(
-      `UPDATE refresh_tokens SET status = 'revoked' WHERE user_id = ?`
-    ).run(row.user_id);
+    deleteAllRefreshTokens(row.user_id);
     clearAuthCookies(res);
     console.warn(
-      `[ALERTE] Réutilisation refreshToken user_id=${row.user_id} — révocation globale`
+      `RefreshToken réutilisé user_id=${row.user_id} — révocation totale`
     );
     return res.status(401).json({
-      error: 'RefreshToken déjà utilisé. Tous les appareils déconnectés.',
+      error: 'Anomalie détectée. Tous les appareils ont été déconnectés. Réauth MFA requise.',
       code: 'REFRESH_REUSE'
     });
   }
 
   if (row.status !== 'active' || isRefreshExpired(row)) {
-    revokeRefreshToken(incoming);
+    db.prepare('DELETE FROM refresh_tokens WHERE token = ?').run(incoming);
     clearAuthCookies(res);
     return res.status(401).json({
       error: 'RefreshToken expiré.',
@@ -132,16 +251,7 @@ router.post('/api/auth/refresh', (req, res) => {
 
   markRefreshTokenUsed(incoming);
   const { token: newRefreshToken } = createRefreshToken(user.id);
-
-  let is2FAVerified = false;
-  try {
-    if (req.cookies?.token) {
-      const decoded = jwt.decode(req.cookies.token);
-      is2FAVerified = Boolean(decoded?.is2FAVerified);
-    }
-  } catch (_) {}
-
-  const accessToken = signAccessToken(user, is2FAVerified);
+  const accessToken = signAccessToken(user);
   setAuthCookies(res, accessToken, newRefreshToken);
 
   return res.json({ message: 'AccessToken renouvelé.' });
@@ -184,49 +294,14 @@ router.post('/api/auth/change-password', checkJWT, async (req, res) => {
     const hash = await bcrypt.hash(newPassword, 10);
     db.prepare('UPDATE users SET password = ? WHERE id = ?').run(hash, user.id);
     revokeAllRefreshTokens(user.id);
+    deleteAllRefreshTokens(user.id);
     clearAuthCookies(res);
 
-    return res.json({
-      message: 'Mot de passe modifié. Reconnectez-vous.'
-    });
+    return res.json({ message: 'Mot de passe modifié. Reconnectez-vous via MFA.' });
   } catch (err) {
     console.error('Erreur change-password:', err);
     return res.status(500).json({ error: 'Erreur serveur.' });
   }
-});
-
-router.post('/api/auth/verify-2fa', checkJWT, (req, res) => {
-  const { code } = req.body;
-
-  if (!code || String(code).trim() !== TWO_FA_CODE) {
-    return res.status(401).json({ error: 'Code 2FA invalide. Consultez Alfred.' });
-  }
-
-  const user = db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id);
-  if (!user) {
-    return res.status(404).json({ error: 'Utilisateur introuvable.' });
-  }
-
-  const accessToken = signAccessToken(user, true);
-  res.cookie('token', accessToken, {
-    httpOnly: true,
-    sameSite: 'strict',
-    secure: process.env.NODE_ENV === 'production',
-    path: '/',
-    maxAge: 15 * 1000
-  });
-
-  if (req.cookies?.refreshToken) {
-    res.cookie('refreshToken', req.cookies.refreshToken, {
-      httpOnly: true,
-      sameSite: 'strict',
-      secure: process.env.NODE_ENV === 'production',
-      path: '/',
-      maxAge: REFRESH_TOKEN_TTL_MS
-    });
-  }
-
-  return res.json({ message: 'Double validation réussie.', is2FAVerified: true });
 });
 
 router.post('/register', async (req, res) => {
@@ -255,11 +330,11 @@ router.post('/register', async (req, res) => {
   try {
     const hash = await bcrypt.hash(password, 10);
     db.prepare(
-      'INSERT INTO users (username, password, role) VALUES (?, ?, ?)'
+      'INSERT INTO users (username, password, role, two_factor_enabled) VALUES (?, ?, ?, 0)'
     ).run(trimmedUsername, hash, finalRole);
 
     return res.status(201).send(
-      `Justicier ${trimmedUsername} enregistré ! <a href="/login.html">Se connecter</a>`
+      `Justicier ${trimmedUsername} enregistré ! Activez la 2FA : <a href="/setup-2fa.html">Enrôlement MFA</a>`
     );
   } catch (err) {
     if (err.message.includes('UNIQUE constraint failed')) {

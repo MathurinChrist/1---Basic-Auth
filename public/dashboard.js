@@ -8,10 +8,8 @@ async function tryRefresh() {
       headers: { Accept: 'application/json' }
     })
       .then(async (res) => {
-        if (!res.ok) {
-          throw new Error('refresh_failed');
-        }
-        console.info('[JWT] Refresh transparent réussi — rejeu de la requête');
+        if (!res.ok) throw new Error('refresh_failed');
+        console.info('Refresh token OK');
         return true;
       })
       .finally(() => {
@@ -34,16 +32,14 @@ async function apiFetch(url, options = {}) {
   let response = await fetch(url, opts);
 
   if (response.status === 401) {
-    console.warn('[JWT] AccessToken expiré (401) — tentative de refresh…');
+    console.warn('AccessToken expiré — refresh');
     try {
       await tryRefresh();
       response = await fetch(url, opts);
     } catch (err) {
-      console.error('[JWT] Refresh impossible — redirection login');
       window.location.href = '/login.html';
       throw err;
     }
-
     if (response.status === 401) {
       window.location.href = '/login.html';
       throw new Error('unauthorized');
@@ -61,48 +57,11 @@ async function loadMe() {
 
 async function loadSecrets() {
   const res = await apiFetch('/api/secrets');
-  if (!res.ok) throw new Error('secrets_failed');
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data.error || 'secrets_denied');
+  }
   return res.json();
-}
-
-async function submitReport(content) {
-  const res = await apiFetch('/api/reports', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ content })
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || 'report_failed');
-  return data;
-}
-
-async function verify2FA(code) {
-  const res = await apiFetch('/api/auth/verify-2fa', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ code })
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || '2fa_failed');
-  return data;
-}
-
-async function loadBatmobile() {
-  const res = await apiFetch('/api/user/secret-batmobile');
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || data.code || 'batmobile_denied');
-  return data;
-}
-
-async function changePassword(oldPassword, newPassword) {
-  const res = await apiFetch('/api/auth/change-password', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ oldPassword, newPassword })
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || 'password_failed');
-  return data;
 }
 
 async function logout() {
@@ -118,24 +77,19 @@ window.addEventListener('DOMContentLoaded', async () => {
   const welcome = document.getElementById('welcome-message');
   const userId = document.getElementById('user-id');
   const userRole = document.getElementById('user-role');
-  const twoFaStatus = document.getElementById('twofa-status');
+  const scopesBox = document.getElementById('scopes-box');
   const secretsGrid = document.getElementById('secrets-grid');
   const batmobileBox = document.getElementById('batmobile-box');
-  const reportForm = document.getElementById('report-form');
-  const reportStatus = document.getElementById('report-status');
-  const twoFaForm = document.getElementById('twofa-form');
-  const pwdForm = document.getElementById('password-form');
-  const pwdStatus = document.getElementById('password-status');
 
   try {
     const me = await loadMe();
     welcome.innerHTML = `Bienvenue, agent <span class="text-warning">${me.username}</span>`;
     userId.textContent = me.id;
     userRole.textContent = me.role;
-    twoFaStatus.textContent = me.is2FAVerified ? 'VALIDÉ' : 'EN ATTENTE';
-    twoFaStatus.className = me.is2FAVerified ? 'text-success' : 'text-warning';
+    scopesBox.innerHTML = (me.scopes || [])
+      .map((s) => `<span class="scope-badge">${s}</span>`)
+      .join('');
   } catch (err) {
-    console.error(err);
     return;
   }
 
@@ -154,7 +108,7 @@ window.addEventListener('DOMContentLoaded', async () => {
       secretsGrid.appendChild(col);
     });
   } catch (err) {
-    secretsGrid.innerHTML = '<p class="text-danger">Échec chargement arsenal.</p>';
+    secretsGrid.innerHTML = `<p class="text-warning small">${err.message}</p>`;
   }
 
   document.getElementById('btn-logout')?.addEventListener('click', (e) => {
@@ -163,74 +117,82 @@ window.addEventListener('DOMContentLoaded', async () => {
   });
 
   document.getElementById('btn-reload')?.addEventListener('click', async () => {
-    try {
-      const me = await loadMe();
-      welcome.innerHTML = `Bienvenue, agent <span class="text-warning">${me.username}</span>`;
-      twoFaStatus.textContent = me.is2FAVerified ? 'VALIDÉ' : 'EN ATTENTE';
-      console.info('[JWT] Données rechargées sans déconnexion');
-    } catch (err) {
-      console.error(err);
-    }
+    const me = await loadMe();
+    welcome.innerHTML = `Bienvenue, agent <span class="text-warning">${me.username}</span>`;
   });
 
-  reportForm?.addEventListener('submit', async (e) => {
+  document.getElementById('report-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
+    const status = document.getElementById('report-status');
     const content = document.getElementById('report-content').value;
-    reportStatus.textContent = 'Transmission…';
     try {
-      await submitReport(content);
-      reportStatus.textContent = 'Rapport enregistré.';
-      reportStatus.className = 'small text-success';
+      const res = await apiFetch('/api/reports', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'échec');
+      status.textContent = data.message;
+      status.className = 'small text-success';
       document.getElementById('report-content').value = '';
     } catch (err) {
-      reportStatus.textContent = err.message;
-      reportStatus.className = 'small text-danger';
-    }
-  });
-
-  twoFaForm?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const code = document.getElementById('twofa-code').value;
-    try {
-      await verify2FA(code);
-      twoFaStatus.textContent = 'VALIDÉ';
-      twoFaStatus.className = 'text-success';
-      batmobileBox.textContent = '2FA OK — tentez l’accès Batmobile.';
-      batmobileBox.className = 'text-success';
-    } catch (err) {
-      batmobileBox.textContent = err.message;
-      batmobileBox.className = 'text-danger';
+      status.textContent = err.message;
+      status.className = 'small text-danger';
     }
   });
 
   document.getElementById('btn-batmobile')?.addEventListener('click', async () => {
     try {
-      const data = await loadBatmobile();
+      const res = await apiFetch('/api/user/secret-batmobile');
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || data.code);
       batmobileBox.innerHTML =
         `<strong>${data.message}</strong><ul class="mb-0 mt-2">` +
         data.systems.map((s) => `<li>${s}</li>`).join('') +
         '</ul>';
-      batmobileBox.className = 'text-success';
+      batmobileBox.className = 'small text-success';
     } catch (err) {
       batmobileBox.textContent = err.message;
-      batmobileBox.className = 'text-danger';
+      batmobileBox.className = 'small text-danger';
     }
   });
 
-  pwdForm?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const oldPassword = document.getElementById('old-password').value;
-    const newPassword = document.getElementById('new-password').value;
+  document.getElementById('btn-status')?.addEventListener('click', async () => {
     try {
-      const data = await changePassword(oldPassword, newPassword);
-      pwdStatus.textContent = data.message;
-      pwdStatus.className = 'small text-success';
+      const res = await apiFetch('/api/batmobile/status');
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || data.code);
+      batmobileBox.textContent = JSON.stringify(data);
+      batmobileBox.className = 'small text-success';
+    } catch (err) {
+      batmobileBox.textContent = err.message;
+      batmobileBox.className = 'small text-danger';
+    }
+  });
+
+  document.getElementById('password-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const status = document.getElementById('password-status');
+    try {
+      const res = await apiFetch('/api/auth/change-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          oldPassword: document.getElementById('old-password').value,
+          newPassword: document.getElementById('new-password').value
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      status.textContent = data.message;
+      status.className = 'small text-success';
       setTimeout(() => {
         window.location.href = '/login.html';
-      }, 1500);
+      }, 1200);
     } catch (err) {
-      pwdStatus.textContent = err.message;
-      pwdStatus.className = 'small text-danger';
+      status.textContent = err.message;
+      status.className = 'small text-danger';
     }
   });
 });

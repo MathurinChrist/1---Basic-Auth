@@ -1,6 +1,7 @@
 require('dotenv').config();
 
 const express = require('express');
+const helmet = require('helmet');
 const cookieParser = require('cookie-parser');
 const path = require('path');
 
@@ -16,6 +17,27 @@ if (!process.env.JWT_SECRET) {
 }
 
 app.set('trust proxy', 1);
+
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'", 'https://cdn.jsdelivr.net'],
+        styleSrc: [
+          "'self'",
+          'https://cdn.jsdelivr.net',
+          'https://fonts.googleapis.com',
+          "'unsafe-inline'"
+        ],
+        fontSrc: ["'self'", 'https://fonts.gstatic.com', 'https://cdn.jsdelivr.net'],
+        imgSrc: ["'self'", 'data:'],
+        connectSrc: ["'self'"]
+      }
+    }
+  })
+);
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
@@ -32,5 +54,5 @@ app.get('/', (req, res) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`[BATORDINATEUR] JWT server http://localhost:${PORT}`);
+  console.log(`[BATORDINATEUR] Serveur démarré sur http://localhost:${PORT}`);
 });

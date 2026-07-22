@@ -1,32 +1,37 @@
 const express = require('express');
 const db = require('../config/db');
-const { checkJWT, require2FA, requireAdmin } = require('../middlewares/checkJWT');
+const { checkJWT, checkScope, requireAdmin } = require('../middlewares/checkJWT');
 
 const router = express.Router();
 
-router.get('/api/user/me', checkJWT, (req, res) => {
+router.get('/api/user/me', checkJWT, checkScope('profile:read'), (req, res) => {
   return res.json({
     id: req.user.id,
     username: req.user.username,
     role: req.user.role,
-    is2FAVerified: Boolean(req.user.is2FAVerified)
+    scopes: req.user.scopes || []
   });
 });
 
-router.get('/api/user/secret-batmobile', checkJWT, require2FA, (req, res) => {
-  return res.json({
-    message: 'Accès Batmobile autorisé.',
-    agent: req.user.username,
-    systems: [
-      'Propulsion turbo',
-      'Mode furtif',
-      'Lance-batarang automatique',
-      'Blindage réactif'
-    ]
-  });
-});
+router.get(
+  '/api/user/secret-batmobile',
+  checkJWT,
+  checkScope('batmobile:control'),
+  (req, res) => {
+    return res.json({
+      message: 'Accès Batmobile autorisé.',
+      agent: req.user.username,
+      systems: [
+        'Propulsion turbo',
+        'Mode furtif',
+        'Lance-batarang automatique',
+        'Blindage réactif'
+      ]
+    });
+  }
+);
 
-router.get('/api/secrets', checkJWT, (req, res) => {
+router.get('/api/secrets', checkJWT, checkScope('armory:weapons'), (req, res) => {
   return res.json([
     {
       name: 'Batarang',
@@ -35,7 +40,7 @@ router.get('/api/secrets', checkJWT, (req, res) => {
     },
     {
       name: 'Grappin de Poche',
-      desc: "Idéal pour escalader les gratte-ciels de Gotham.",
+      desc: 'Idéal pour escalader les gratte-ciels de Gotham.',
       icon: 'bi-arrow-up-circle-fill'
     },
     {
@@ -61,7 +66,15 @@ router.get('/api/secrets', checkJWT, (req, res) => {
   ]);
 });
 
-router.post('/api/reports', checkJWT, (req, res) => {
+router.get('/api/batmobile/status', checkJWT, checkScope('batmobile:status'), (req, res) => {
+  return res.json({
+    status: 'ONLINE',
+    fuel: '87%',
+    armor: 'NOMINAL'
+  });
+});
+
+router.post('/api/reports', checkJWT, checkScope('computers:read'), (req, res) => {
   const { content } = req.body;
   if (!content || !content.trim()) {
     return res.status(400).json({ error: 'Le rapport ne peut pas être vide.' });
@@ -79,7 +92,7 @@ router.post('/api/reports', checkJWT, (req, res) => {
   }
 });
 
-router.get('/api/logs', checkJWT, (req, res) => {
+router.get('/api/logs', checkJWT, checkScope('computers:read'), (req, res) => {
   try {
     const logs = db
       .prepare('SELECT * FROM logs ORDER BY timestamp DESC LIMIT 20')
@@ -90,7 +103,7 @@ router.get('/api/logs', checkJWT, (req, res) => {
   }
 });
 
-router.get('/admin/audit', checkJWT, requireAdmin, (req, res) => {
+router.get('/admin/audit', checkJWT, requireAdmin, checkScope('computers:admin'), (req, res) => {
   try {
     const rows = db
       .prepare(

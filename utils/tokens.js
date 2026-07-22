@@ -2,7 +2,8 @@ const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const db = require('../config/db');
 
-const ACCESS_TOKEN_TTL = '15s';
+const ACCESS_TOKEN_TTL = '15m';
+const ACCESS_TOKEN_TTL_MS = 15 * 60 * 1000;
 const REFRESH_TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 const COOKIE_OPTIONS = {
@@ -12,13 +13,27 @@ const COOKIE_OPTIONS = {
   path: '/'
 };
 
-function signAccessToken(user, is2FAVerified = false) {
+function scopesForRole(role) {
+  if (role === 'ADMIN') {
+    return [
+      'computers:admin',
+      'computers:read',
+      'batmobile:control',
+      'batmobile:status',
+      'armory:weapons',
+      'profile:read'
+    ];
+  }
+  return ['computers:read', 'batmobile:status', 'profile:read'];
+}
+
+function signAccessToken(user) {
   return jwt.sign(
     {
       id: user.id,
       username: user.username,
       role: user.role,
-      is2FAVerified: Boolean(is2FAVerified)
+      scopes: scopesForRole(user.role)
     },
     process.env.JWT_SECRET,
     { expiresIn: ACCESS_TOKEN_TTL }
@@ -40,7 +55,7 @@ function createRefreshToken(userId) {
 function setAuthCookies(res, accessToken, refreshToken) {
   res.cookie('token', accessToken, {
     ...COOKIE_OPTIONS,
-    maxAge: 15 * 1000
+    maxAge: ACCESS_TOKEN_TTL_MS
   });
   res.cookie('refreshToken', refreshToken, {
     ...COOKIE_OPTIONS,
@@ -49,8 +64,8 @@ function setAuthCookies(res, accessToken, refreshToken) {
 }
 
 function clearAuthCookies(res) {
-  res.clearCookie('token', { path: '/' });
-  res.clearCookie('refreshToken', { path: '/' });
+  res.clearCookie('token', { ...COOKIE_OPTIONS });
+  res.clearCookie('refreshToken', { ...COOKIE_OPTIONS });
 }
 
 function revokeAllRefreshTokens(userId) {
@@ -61,12 +76,8 @@ function revokeAllRefreshTokens(userId) {
   `).run(userId);
 }
 
-function revokeRefreshToken(token) {
-  db.prepare(`
-    UPDATE refresh_tokens
-    SET status = 'revoked'
-    WHERE token = ?
-  `).run(token);
+function deleteAllRefreshTokens(userId) {
+  db.prepare('DELETE FROM refresh_tokens WHERE user_id = ?').run(userId);
 }
 
 function markRefreshTokenUsed(token) {
@@ -90,14 +101,16 @@ const ANSSI_PASSWORD_REGEX =
 
 module.exports = {
   ACCESS_TOKEN_TTL,
+  ACCESS_TOKEN_TTL_MS,
   REFRESH_TOKEN_TTL_MS,
   COOKIE_OPTIONS,
+  scopesForRole,
   signAccessToken,
   createRefreshToken,
   setAuthCookies,
   clearAuthCookies,
   revokeAllRefreshTokens,
-  revokeRefreshToken,
+  deleteAllRefreshTokens,
   markRefreshTokenUsed,
   findRefreshToken,
   isRefreshExpired,

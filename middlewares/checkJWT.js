@@ -32,23 +32,24 @@ function checkJWT(req, res, next) {
   }
 }
 
-function require2FA(req, res, next) {
-  if (!req.user?.is2FAVerified) {
-    return res.status(403).json({
-      error: 'Double validation requise (is2FAVerified: false).',
-      code: '2FA_REQUIRED'
-    });
-  }
-  return next();
+function checkScope(requiredScope) {
+  return (req, res, next) => {
+    const scopes = req.user?.scopes || [];
+    if (!scopes.includes(requiredScope)) {
+      return res.status(403).json({
+        error: `Scope manquant : ${requiredScope}`,
+        code: 'SCOPE_DENIED'
+      });
+    }
+    return next();
+  };
 }
 
 function requireAdmin(req, res, next) {
   if (req.user?.role !== 'ADMIN') {
-    return res.status(403).json({
-      error: 'Rôle ADMIN requis.'
-    });
+    return res.status(403).json({ error: 'Rôle ADMIN requis.' });
   }
   return next();
 }
 
-module.exports = { checkJWT, require2FA, requireAdmin, extractAccessToken };
+module.exports = { checkJWT, checkScope, requireAdmin, extractAccessToken };

@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="fr-FR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Batcave — Enrôlement 2FA</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Outfit:wght@400;600&display=swap" rel="stylesheet" />
+  <style>
+    :root { --primary:#ffd700; --bg:#06090f; }
+    body {
+      min-height:100vh; display:flex; align-items:center; justify-content:center;
+      background: radial-gradient(circle at 80% 20%, #111827, var(--bg));
+      color:#f0f6fc; font-family:'Outfit',sans-serif; padding:1.5rem;
+    }
+    h1 { font-family:'Orbitron',sans-serif; color:var(--primary); font-size:1.5rem; }
+    .panel {
+      width:100%; max-width:480px; background:rgba(13,17,23,.92);
+      border:1px solid rgba(255,215,0,.25); border-radius:14px; padding:2rem;
+    }
+    .form-control { background:#141821; border-color:#333; color:#fff; }
+    .form-control:focus { background:#1a2030; border-color:var(--primary); color:#fff; box-shadow:none; }
+    .btn-bat { background:var(--primary); color:#000; font-weight:700; width:100%; }
+    a { color:#00ffd2; }
+    .hidden { display:none !important; }
+    #qr { max-width:220px; border-radius:8px; background:#fff; padding:8px; }
+    code { color:#ffd700; word-break:break-all; }
+  </style>
+</head>
+<body>
+  <div class="panel">
+    <div class="text-center mb-3">
+      <i class="bi bi-qr-code-scan fs-1" style="color:var(--primary)"></i>
+      <h1 class="mt-2">Enrôlement TOTP</h1>
+      <p class="text-muted small">Google Authenticator / Authy — Batcave</p>
+    </div>
+
+    <div id="alert" class="alert alert-danger py-2 small hidden"></div>
+
+    <form id="setup-form">
+      <div class="mb-3">
+        <label class="form-label text-muted" for="username">Nom d'utilisateur</label>
+        <input class="form-control" id="username" required />
+      </div>
+      <div class="mb-3">
+        <label class="form-label text-muted" for="password">Mot de passe (1er facteur)</label>
+        <input class="form-control" id="password" type="password" required />
+      </div>
+      <button class="btn btn-bat" type="submit">Générer le QR Code</button>
+    </form>
+
+    <div id="confirm-block" class="hidden mt-4">
+      <div class="text-center mb-3">
+        <img id="qr" alt="QR Code TOTP" />
+        <p class="small text-muted mt-2 mb-1">Secret de secours :</p>
+        <code id="secret-text"></code>
+      </div>
+      <form id="confirm-form">
+        <div class="mb-3">
+          <label class="form-label text-muted" for="code">Code à 6 chiffres</label>
+          <input class="form-control" id="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required />
+        </div>
+        <button class="btn btn-bat" type="submit">Confirmer l'activation</button>
+      </form>
+    </div>
+
+    <p class="text-center mt-4 mb-0 small"><a href="/login.html">← Retour connexion</a></p>
+  </div>
+  <script src="/setup-2fa.js"></script>
+</body>
+</html>

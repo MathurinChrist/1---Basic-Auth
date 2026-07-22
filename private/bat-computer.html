@@ -5,11 +5,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Bat-Ordinateur - Système de Sécurité</title>
-    <!-- Bootstrap CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
-    <!-- Bootstrap Icons -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
-    <!-- Google Fonts for premium sci-fi typography -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
@@ -20,9 +17,7 @@
             --bg-color: #06090f;
             --card-bg: rgba(13, 17, 23, 0.7);
             --primary-glow: #ffd700;
-            /* Jaune Batman */
             --accent-glow: #00ffd2;
-            /* Cyan Bat-computer screen */
             --text-muted: #8b949e;
             --border-color: rgba(255, 215, 0, 0.15);
             --border-active: rgba(255, 215, 0, 0.6);
@@ -72,7 +67,6 @@
             text-shadow: 0 0 6px rgba(0, 255, 210, 0.4);
         }
 
-        /* Batcave Terminal widgets */
         .bat-card {
             background: var(--card-bg);
             backdrop-filter: blur(10px);
@@ -114,7 +108,6 @@
             text-shadow: 0 0 10px rgba(255, 215, 0, 0.2);
         }
 
-        /* Welcome Banner */
         .welcome-banner {
             background: linear-gradient(135deg, rgba(20, 20, 25, 0.8) 0%, rgba(10, 10, 12, 0.9) 100%);
             border: 1px dashed var(--accent-glow);
@@ -149,7 +142,6 @@
             }
         }
 
-        /* Dynamic Arsenal grid */
         .gadget-card {
             text-align: center;
             padding: 24px;
@@ -183,7 +175,6 @@
             font-size: 0.9rem;
         }
 
-        /* Console layout */
         .console-log-box {
             font-family: 'JetBrains Mono', monospace;
             background-color: #020305;
@@ -194,7 +185,6 @@
             height: 250px;
             overflow-y: auto;
             color: #39ff14;
-            /* Matrix Green */
             box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.8);
         }
 
@@ -213,7 +203,6 @@
             color: var(--accent-glow);
         }
 
-        /* Forms */
         .form-control,
         .form-select {
             background-color: rgba(20, 24, 33, 0.8);
@@ -245,7 +234,6 @@
             box-shadow: 0 0 15px var(--primary-glow);
         }
 
-        /* Footer */
         footer {
             color: var(--text-muted);
             font-size: 0.85rem;
@@ -255,7 +243,6 @@
 </head>
 
 <body>
-    <!-- Navigation Bar -->
     <nav class="navbar navbar-expand-lg navbar-dark pb-2 pt-2">
         <div class="container">
             <a class="navbar-brand d-flex align-items-center" href="/bat-computer">
@@ -288,9 +275,7 @@
         </div>
     </nav>
 
-    <!-- Main Container -->
     <main class="container my-5">
-        <!-- Welcome Hero Banner -->
         <div
             class="bat-card welcome-banner p-4 mb-5 rounded-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
             <div>
@@ -308,14 +293,11 @@
         </div>
 
         <div class="row g-4">
-            <!-- Left Side: Arsenal (dynamic) and Report submission -->
             <div class="col-lg-8">
-                <!-- Arsenal Section -->
                 <div class="mb-5">
                     <h3 class="section-title"><i class="bi bi-lightning-charge-fill me-2"></i>L'Arsenal de la Batcave
                     </h3>
                     <div id="secrets-grid" class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4">
-                        <!-- Dynamically populated cards will go here -->
                         <div class="col-12 py-5 text-center text-muted">
                             <div class="spinner-border text-warning mb-2" role="status"></div>
                             <p>Chargement des secrets tactiques...</p>
@@ -323,7 +305,6 @@
                     </div>
                 </div>
 
-                <!-- Consigner un rapport -->
                 <div class="bat-card p-4">
                     <h3 class="section-title"><i class="bi bi-journal-text me-2"></i>Consigner une Note de Mission</h3>
                     <form id="report-form">
@@ -343,9 +324,7 @@
                 </div>
             </div>
 
-            <!-- Right Side: System Info & Audit Logs -->
             <div class="col-lg-4">
-                <!-- System Status widget -->
                 <div class="bat-card p-4 mb-4">
                     <h3 class="section-title mb-3"><i class="bi bi-motherboard me-2"></i>État du Bat-Ordinateur</h3>
                     <ul class="list-unstyled mb-0">
@@ -368,7 +347,6 @@
                     </ul>
                 </div>
 
-                <!-- Audit Logs Console -->
                 <div class="bat-card p-4">
                     <h3 class="section-title mb-3"><i class="bi bi-terminal me-2"></i>Logs d'Accès Système</h3>
                     <div id="logs-console" class="console-log-box">
@@ -384,14 +362,12 @@
         </div>
     </main>
 
-    <!-- Footer -->
     <footer class="text-center py-4 mt-5">
         <div class="container">
             <p class="mb-0">Système de Sécurité de la Batcave &bull; Alfred Pennyworth Corp &copy; 2026</p>
         </div>
     </footer>
 
-    <!-- Bootstrap Bundle with Popper -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
     <script>

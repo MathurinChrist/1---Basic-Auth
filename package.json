@@ -1,7 +1,7 @@
 {
   "name": "batcave-security",
-  "version": "3.0.0",
-  "description": "TP3 - Le Système de Jetons JWT de la Batcave",
+  "version": "4.0.0",
+  "description": "TP4 - Opération Arkham Citadel (Helmet + MFA TOTP)",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
@@ -12,16 +12,21 @@
     "security",
     "batcave",
     "jwt",
-    "refresh-token"
+    "mfa",
+    "totp",
+    "helmet"
   ],
   "author": "Alfred Pennyworth",
   "license": "ISC",
   "dependencies": {
+    "@otplib/preset-v11": "^13.3.0",
     "bcrypt": "^6.0.0",
     "better-sqlite3": "^12.10.0",
     "cookie-parser": "^1.4.7",
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
-    "jsonwebtoken": "^9.0.2"
+    "helmet": "^8.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "qrcode": "^1.5.4"
   }
 }

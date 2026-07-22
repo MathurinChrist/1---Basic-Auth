@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Bat-Ordinateur — Dashboard JWT</title>
+  <title>Bat-Ordinateur — Dashboard MFA</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Outfit:wght@400;600&display=swap" rel="stylesheet" />
@@ -15,24 +15,26 @@
     }
     h1,h2,h3,.navbar-brand { font-family:'Orbitron',sans-serif; }
     .navbar { background:rgba(10,12,16,.92); border-bottom:2px solid var(--primary); }
-    .navbar-brand, .nav-link.active { color:var(--primary)!important; }
-    .nav-link { color:#f0f6fc!important; }
+    .navbar-brand { color:var(--primary)!important; }
     .bat-card {
       background:rgba(13,17,23,.75); border:1px solid rgba(255,215,0,.18);
-      border-radius:12px; backdrop-filter:blur(8px);
+      border-radius:12px;
     }
     .gadget-icon-wrapper {
       width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;
       background:rgba(255,215,0,.12); color:var(--primary); font-size:1.2rem;
     }
-    .form-control {
-      background:#141821; border-color:#333; color:#fff;
-    }
+    .form-control { background:#141821; border-color:#333; color:#fff; }
     .form-control:focus { background:#1a2030; border-color:var(--primary); color:#fff; box-shadow:none; }
     .btn-bat { background:var(--primary); color:#000; font-weight:700; border:none; }
     .status-pill {
       border:1px solid rgba(0,255,210,.4); color:var(--accent);
       border-radius:999px; padding:.25rem .75rem; font-size:.75rem;
+    }
+    .scope-badge {
+      display:inline-block; margin:2px; padding:2px 8px; border-radius:6px;
+      background:rgba(0,255,210,.1); border:1px solid rgba(0,255,210,.3);
+      font-size:.7rem; font-family:monospace; color:var(--accent);
     }
   </style>
 </head>
@@ -41,8 +43,8 @@
     <div class="container">
       <a class="navbar-brand" href="/dashboard.html"><i class="bi bi-shield-fill-check me-2"></i>BATORDINATEUR</a>
       <div class="d-flex align-items-center gap-3">
-        <span class="status-pill"><i class="bi bi-lightning-charge"></i> JWT STATELESS</span>
-        <button id="btn-reload" class="btn btn-outline-warning btn-sm">Rafraîchir données</button>
+        <span class="status-pill"><i class="bi bi-fingerprint"></i> MFA ZERO-TRUST</span>
+        <button id="btn-reload" class="btn btn-outline-warning btn-sm" type="button">Rafraîchir</button>
         <a id="btn-logout" class="btn btn-outline-danger btn-sm" href="/logout">Déconnexion</a>
       </div>
     </div>
@@ -52,26 +54,26 @@
     <div class="bat-card p-4 mb-4">
       <div class="d-flex flex-column flex-md-row justify-content-between gap-3">
         <div>
-          <div class="text-muted small text-uppercase">Liaison JWT</div>
+          <div class="text-muted small text-uppercase">Session MFA</div>
           <h2 id="welcome-message" class="mb-0">Chargement…</h2>
         </div>
         <div class="text-md-end small text-muted">
           <div>Id: <span id="user-id" class="text-white">--</span></div>
           <div>Rôle: <span id="user-role" class="text-warning">--</span></div>
-          <div>2FA: <span id="twofa-status" class="text-warning">--</span></div>
+          <div id="scopes-box" class="mt-2"></div>
         </div>
       </div>
     </div>
 
     <div class="row g-4">
       <div class="col-lg-8">
-        <h3 class="h5 mb-3"><i class="bi bi-lightning-charge-fill me-2 text-warning"></i>Arsenal</h3>
+        <h3 class="h5 mb-3"><i class="bi bi-lightning-charge-fill me-2 text-warning"></i>Armurerie</h3>
         <div id="secrets-grid" class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3 mb-4"></div>
 
         <div class="bat-card p-4 mb-4">
           <h3 class="h5 mb-3">Rapport de mission</h3>
           <form id="report-form">
-            <textarea id="report-content" class="form-control mb-3" rows="3" required placeholder="Événements à Gotham…"></textarea>
+            <textarea id="report-content" class="form-control mb-3" rows="3" required></textarea>
             <div class="d-flex justify-content-between align-items-center">
               <span id="report-status" class="small"></span>
               <button class="btn btn-bat" type="submit">Envoyer</button>
@@ -82,21 +84,17 @@
 
       <div class="col-lg-4">
         <div class="bat-card p-4 mb-4">
-          <h3 class="h5 mb-3">Double validation (2FA)</h3>
-          <p class="small text-muted">Code secret Alfred (défaut: <code>ALFRED-42</code>)</p>
-          <form id="twofa-form" class="mb-3">
-            <input id="twofa-code" class="form-control mb-2" placeholder="Code 2FA" required />
-            <button class="btn btn-outline-warning w-100" type="submit">Valider 2FA</button>
-          </form>
-          <button id="btn-batmobile" class="btn btn-bat w-100 mb-2">Accéder Batmobile</button>
-          <div id="batmobile-box" class="small text-muted">Nécessite is2FAVerified: true</div>
+          <h3 class="h5 mb-3">Batmobile</h3>
+          <button id="btn-batmobile" class="btn btn-bat w-100 mb-2" type="button">Commandes (scope control)</button>
+          <button id="btn-status" class="btn btn-outline-warning w-100 mb-2" type="button">Statut (scope status)</button>
+          <div id="batmobile-box" class="small text-muted">Scopes requis selon l'action</div>
         </div>
 
         <div class="bat-card p-4">
-          <h3 class="h5 mb-3">Changer le mot de passe</h3>
+          <h3 class="h5 mb-3">Mot de passe</h3>
           <form id="password-form">
-            <input id="old-password" type="password" class="form-control mb-2" placeholder="Ancien mot de passe" required />
-            <input id="new-password" type="password" class="form-control mb-2" placeholder="Nouveau (ANSSI 12+)" required />
+            <input id="old-password" type="password" class="form-control mb-2" placeholder="Ancien" required />
+            <input id="new-password" type="password" class="form-control mb-2" placeholder="Nouveau ANSSI" required />
             <button class="btn btn-outline-light w-100" type="submit">Mettre à jour</button>
             <div id="password-status" class="small mt-2"></div>
           </form>
