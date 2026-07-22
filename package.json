@@ -1,7 +1,7 @@
 {
   "name": "batcave-security",
-  "version": "4.0.0",
-  "description": "TP4 - Opération Arkham Citadel (Helmet + MFA TOTP)",
+  "version": "5.0.0",
+  "description": "OAuth 2.0 + OpenID Connect (Google PKCE)",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
@@ -11,10 +11,10 @@
   "keywords": [
     "security",
     "batcave",
-    "jwt",
-    "mfa",
-    "totp",
-    "helmet"
+    "oauth",
+    "oidc",
+    "pkce",
+    "google"
   ],
   "author": "Alfred Pennyworth",
   "license": "ISC",
@@ -25,6 +25,7 @@
     "cookie-parser": "^1.4.7",
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
+    "express-session": "^1.19.0",
     "helmet": "^8.1.0",
     "jsonwebtoken": "^9.0.2",
     "qrcode": "^1.5.4"

@@ -5,11 +5,16 @@ const { checkJWT, checkScope, requireAdmin } = require('../middlewares/checkJWT'
 const router = express.Router();
 
 router.get('/api/user/me', checkJWT, checkScope('profile:read'), (req, res) => {
+  const row = db.prepare('SELECT email, display_name, picture, auth_provider FROM users WHERE id = ?').get(req.user.id);
   return res.json({
     id: req.user.id,
     username: req.user.username,
     role: req.user.role,
-    scopes: req.user.scopes || []
+    scopes: req.user.scopes || [],
+    email: row?.email || null,
+    displayName: row?.display_name || null,
+    picture: row?.picture || null,
+    authProvider: row?.auth_provider || 'local'
   });
 });
 

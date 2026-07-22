@@ -10,17 +10,37 @@ db.prepare(`
     password TEXT NOT NULL,
     role TEXT DEFAULT 'USER',
     two_factor_secret TEXT,
-    two_factor_enabled INTEGER DEFAULT 0
+    two_factor_enabled INTEGER DEFAULT 0,
+    google_sub TEXT,
+    email TEXT,
+    display_name TEXT,
+    picture TEXT,
+    auth_provider TEXT DEFAULT 'local'
   )
 `).run();
 
 const userCols = db.prepare('PRAGMA table_info(users)').all().map((c) => c.name);
-if (!userCols.includes('two_factor_secret')) {
-  db.prepare('ALTER TABLE users ADD COLUMN two_factor_secret TEXT').run();
-}
-if (!userCols.includes('two_factor_enabled')) {
-  db.prepare('ALTER TABLE users ADD COLUMN two_factor_enabled INTEGER DEFAULT 0').run();
-}
+const addCol = (name, sqlType) => {
+  if (!userCols.includes(name)) {
+    db.prepare(`ALTER TABLE users ADD COLUMN ${name} ${sqlType}`).run();
+  }
+};
+
+addCol('two_factor_secret', 'TEXT');
+addCol('two_factor_enabled', 'INTEGER DEFAULT 0');
+addCol('google_sub', 'TEXT');
+addCol('email', 'TEXT');
+addCol('display_name', 'TEXT');
+addCol('picture', 'TEXT');
+addCol('auth_provider', "TEXT DEFAULT 'local'");
+
+db.prepare(`
+  CREATE TABLE IF NOT EXISTS oauth_sessions (
+    state TEXT PRIMARY KEY,
+    code_verifier TEXT NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  )
+`).run();
 
 db.prepare(`
   CREATE TABLE IF NOT EXISTS reports (

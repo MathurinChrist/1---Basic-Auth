@@ -2,11 +2,13 @@ require('dotenv').config();
 
 const express = require('express');
 const helmet = require('helmet');
+const session = require('express-session');
 const cookieParser = require('cookie-parser');
 const path = require('path');
 
 const authRouter = require('./routes/auth');
 const apiRouter = require('./routes/api');
+const oauthRouter = require('./routes/oauth');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -31,7 +33,7 @@ app.use(
           "'unsafe-inline'"
         ],
         fontSrc: ["'self'", 'https://fonts.gstatic.com', 'https://cdn.jsdelivr.net'],
-        imgSrc: ["'self'", 'data:'],
+        imgSrc: ["'self'", 'data:', 'https://lh3.googleusercontent.com'],
         connectSrc: ["'self'"]
       }
     }
@@ -41,9 +43,25 @@ app.use(
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
+
+app.use(
+  session({
+    secret: process.env.JWT_SECRET,
+    resave: false,
+    saveUninitialized: false,
+    name: 'bat_oauth_sid',
+    cookie: {
+      httpOnly: true,
+      sameSite: 'strict',
+      maxAge: 15 * 60 * 1000
+    }
+  })
+);
+
 app.use(express.static(path.join(__dirname, 'public')));
 
 app.use(authRouter);
+app.use(oauthRouter);
 app.use(apiRouter);
 
 app.get('/', (req, res) => {
