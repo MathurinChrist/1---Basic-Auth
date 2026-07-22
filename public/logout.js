@@ -1,3 +1,3 @@
 function logout() {
-  window.location.href = '/auth/logout';
+  window.location.href = '/logout';
 }

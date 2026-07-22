@@ -1,56 +1,36 @@
 require('dotenv').config();
 
 const express = require('express');
-const session = require('express-session');
-const SqliteStore = require('better-sqlite3-session-store')(session);
+const cookieParser = require('cookie-parser');
 const path = require('path');
 
-const db = require('./db');
 const authRouter = require('./routes/auth');
-const batRouter = require('./routes/bat');
-const { checkFingerprint } = require('./middlewares/authCheck');
+const apiRouter = require('./routes/api');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-app.set('trust proxy', 1);
+if (!process.env.JWT_SECRET) {
+  console.error('[FATAL] JWT_SECRET manquant dans .env');
+  process.exit(1);
+}
 
+app.set('trust proxy', 1);
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-
-app.use(
-  session({
-    store: new SqliteStore({
-      client: db,
-      expired: {
-        clear: true,
-        intervalMs: 15 * 60 * 1000
-      }
-    }),
-    secret: process.env.SESSION_SECRET,
-    resave: false,
-    saveUninitialized: false,
-    name: 'bat_identity',
-    cookie: {
-      httpOnly: true,
-      sameSite: 'strict',
-      maxAge: 1800000
-    }
-  })
-);
-
-app.use(checkFingerprint);
+app.use(cookieParser());
 app.use(express.static(path.join(__dirname, 'public')));
-app.use('/auth', authRouter);
-app.use('/', batRouter);
+
+app.use(authRouter);
+app.use(apiRouter);
 
 app.get('/', (req, res) => {
-  if (req.session?.user) {
-    return res.redirect('/bat-computer');
+  if (req.cookies?.refreshToken) {
+    return res.redirect('/dashboard.html');
   }
-  return res.redirect('/auth/login');
+  return res.redirect('/login.html');
 });
 
 app.listen(PORT, () => {
-  console.log(`[BATORDINATEUR] Serveur démarré sur http://localhost:${PORT}`);
+  console.log(`[BATORDINATEUR] JWT server http://localhost:${PORT}`);
 });

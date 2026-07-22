@@ -1,4 +1,4 @@
-const db = require('../db');
+const db = require('../config/db');
 
 function logAudit(username, action, ipAddress, userAgent) {
   try {
@@ -7,7 +7,7 @@ function logAudit(username, action, ipAddress, userAgent) {
       VALUES (?, ?, ?, ?)
     `).run(username || 'INCONNU', action, ipAddress || 'N/A', userAgent || 'N/A');
   } catch (err) {
-    console.error('[AUDIT] Impossible de consigner l\'événement:', err.message);
+    console.error('[AUDIT]', err.message);
   }
 }
 

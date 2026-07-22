@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="fr-FR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Batcave — Connexion JWT</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Outfit:wght@400;600&display=swap" rel="stylesheet" />
+  <style>
+    :root { --primary:#ffd700; --bg:#06090f; }
+    body {
+      min-height:100vh; display:flex; align-items:center; justify-content:center;
+      background: radial-gradient(circle at 20% 20%, #111827, var(--bg));
+      color:#f0f6fc; font-family:'Outfit',sans-serif;
+    }
+    h1 { font-family:'Orbitron',sans-serif; color:var(--primary); }
+    .panel {
+      width:100%; max-width:420px; background:rgba(13,17,23,.9);
+      border:1px solid rgba(255,215,0,.25); border-radius:14px; padding:2rem;
+    }
+    .form-control { background:#141821; border-color:#333; color:#fff; }
+    .form-control:focus { background:#1a2030; border-color:var(--primary); color:#fff; box-shadow:none; }
+    .btn-bat { background:var(--primary); color:#000; font-family:'Orbitron',sans-serif; font-weight:700; width:100%; }
+    a { color:#00ffd2; }
+  </style>
+</head>
+<body>
+  <div class="panel">
+    <div class="text-center mb-4">
+      <i class="bi bi-key-fill fs-1" style="color:var(--primary)"></i>
+      <h1 class="mt-2">BATCAVE</h1>
+      <p class="text-muted small mb-0">AccessToken (15s) + RefreshToken (7j)</p>
+    </div>
+    <form method="POST" action="/login" autocomplete="off">
+      <div class="mb-3">
+        <label class="form-label text-muted" for="username">Nom d'utilisateur</label>
+        <input class="form-control" id="username" name="username" required autofocus />
+      </div>
+      <div class="mb-4">
+        <label class="form-label text-muted" for="password">Mot de passe</label>
+        <input class="form-control" id="password" name="password" type="password" required />
+      </div>
+      <button class="btn btn-bat py-2" type="submit">Obtenir les jetons</button>
+    </form>
+    <p class="text-center mt-4 mb-0 small text-muted">
+      Pas de compte ? <a href="/register.html">S'enregistrer</a>
+    </p>
+  </div>
+</body>
+</html>

@@ -1,5 +1,7 @@
 const Database = require('better-sqlite3');
-const db = new Database('database.db');
+const path = require('path');
+
+const db = new Database(path.join(__dirname, '..', 'database.db'));
 
 db.prepare(`
   CREATE TABLE IF NOT EXISTS users (
@@ -37,6 +39,19 @@ db.prepare(`
     ip_address TEXT,
     user_agent TEXT,
     timestamp DATETIME DEFAULT CURRENT_TIMESTAMP
+  )
+`).run();
+
+db.prepare(`
+  CREATE TABLE IF NOT EXISTS refresh_tokens (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    token TEXT UNIQUE NOT NULL,
+    expires_at TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'active'
+      CHECK(status IN ('active', 'used', 'revoked')),
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
   )
 `).run();
 
